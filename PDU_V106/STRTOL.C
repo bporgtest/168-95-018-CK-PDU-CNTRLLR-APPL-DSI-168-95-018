@@ -1,0 +1,90 @@
+/************************************************************************/
+/*									*/
+/*			Copyright (C)1987-2002 by				*/
+/*		            ZiLOG, Inc.           			*/
+/*									*/
+/*		        San Jose, California     			*/
+/*									*/
+/************************************************************************/
+#include <stdio.h>
+#include <stdlib.h>
+#include <limits.h>
+#include <stddef.h>
+#include <ctype.h>
+
+/*************************************************
+*
+* strtol - string to long conversion
+*
+* Inputs:
+*	cp - pointer to the character string
+*	endptr - place to put ptr to first invalid character
+*	base - radix
+*
+* Returns:
+*	the value of the number
+*
+* Note: 3/24/05 SWT - Fixed bug which prevented %i format from
+*                     accepting 0x hex prefix.
+*************************************************/
+long strtol(char *cp,char **endptr,int base)
+{
+  register long sum,psum;
+  register char sign;
+  register int radix = base;
+  char digit;
+
+  while (isspace(*cp))
+    ++cp;
+
+  sign = 0;
+  if ( *cp == (char)'-' ) {
+    sign = 1;
+    ++cp;
+  }
+  else if ( *cp == (char)'+' )
+    ++cp;
+
+  if (base == 0) {
+  	radix = 10;
+    if (*cp == (char)'0')
+      if (cp[1] == (char)'x' || cp[1] == (char)'X')
+	    radix = 16;
+      else
+	    radix = 8;
+  }
+
+  // 3/24/05 - Changed 'base' to 'radix' in the following line...
+  if (radix == 16 && *cp == (char)'0' && (cp[1] == (char)'x' || cp[1] == (char)'X'))
+    cp += 2;
+
+  sum = 0;
+  for (;;) {
+    digit = toupper(*(cp++));
+    if (digit >= (char)'A')
+      digit = (digit - (char)'A') + (char)10;
+    else
+      digit -= (char)'0';
+    if (digit < (char)0 || digit >= (char)radix)
+      break;
+    psum = sum;
+	sum *= radix;
+	sum	+= digit;
+    if (sum < psum) {	/* overflow */
+      sum = LONG_MAX;
+      break;
+    }
+  }
+
+  if (endptr) {
+    --cp;
+    if (base == 0) {
+      while (*cp == (char)'h' || *cp == (char)'u' ||
+	     *cp == (char)'l' || *cp == (char)'L')
+	++cp;
+    }
+    *endptr = cp;
+  }
+  return(sign ? -sum : sum);
+}
+
